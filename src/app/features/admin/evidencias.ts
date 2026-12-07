@@ -69,6 +69,7 @@ export class EvidenciasAdmin {
       if (!buscar) return true;
       const texto = [
         destino.codigo_externo,
+        destino.campana,
         destino.nombre_receptor,
         destino.apellido_receptor,
         destino.documento_receptor,

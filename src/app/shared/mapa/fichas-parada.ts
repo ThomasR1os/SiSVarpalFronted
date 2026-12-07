@@ -9,6 +9,7 @@ export interface FichaParada {
   documento: string;
   codigo: string;
   tipo: string;
+  campana: string;
 }
 
 export interface ListaFecha<T> {
@@ -33,6 +34,7 @@ export function fusionarFichas(
         documento: (parada.documento_receptor ?? '').trim(),
         codigo: parada.codigo_externo.trim(),
         tipo: parada.tipo_servicio ?? '',
+        campana: (parada.campana ?? '').trim(),
       });
     }
   }
@@ -44,6 +46,7 @@ export function fusionarFichas(
       documento: previa?.documento || ficha.documento,
       codigo: ficha.codigo || previa?.codigo || '',
       tipo: ficha.tipo || previa?.tipo || '',
+      campana: ficha.campana || previa?.campana || '',
     });
   }
   for (const [id, destino] of destinos) {
@@ -54,6 +57,7 @@ export function fusionarFichas(
       documento: destino.documento_receptor.trim() || previa?.documento || '',
       codigo: destino.codigo_externo.trim() || previa?.codigo || '',
       tipo: destino.tipo_servicio || previa?.tipo || '',
+      campana: (destino.campana ?? '').trim() || previa?.campana || '',
     });
   }
   return mapa;
@@ -83,8 +87,10 @@ export function textoParada(
     if (mismoDocumento || mismoCodigo) tipos.add(ficha.tipo);
   }
   const conceptos = [...tipos].sort(compararTipo).map((tipo) => etiquetaTipo(tipo)).join(' · ');
+  const campana = (propia?.campana || parada.campana || '').trim();
   const partes = [nombreEtiqueta(parada, propia)];
   if (codigo) partes.push(codigo);
+  if (campana) partes.push(campana);
   if (conceptos) partes.push(conceptos);
   return partes.join('\u00A0-\u00A0');
 }

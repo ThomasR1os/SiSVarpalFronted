@@ -441,11 +441,13 @@ Un destino es una parada. Estados: `NO_INICIADO`, `EN_PROCESO`, `EXITOSO`, `FALL
 
 Tipos: `ENTREGA`, `INTERCAMBIO`, `RECOJO`, `TRASLADO`.
 
-Filtros: `cliente`, `fecha` (`AAAA-MM-DD`), `estado`, `tipo_servicio`, `sin_ruta` (`true` para los que aún no están en una ruta).
+Filtros: `cliente`, `fecha` (`AAAA-MM-DD`), `estado`, `tipo_servicio`, `sin_ruta` (`true` para los que aún no están en una ruta), `campana` y `search`. `campana` es texto libre, no un id. `search` busca en los campos de texto, incluida la campaña.
 
 El administrador crea, edita, reprograma, importa y elimina. Solo se edita o elimina si está `NO_INICIADO` y, para eliminar, si no está en una ruta. Reprogramar a otra fecha lo saca de la ruta si esa ruta todavía no inició. La fecha no puede ser anterior a hoy.
 
 En un traslado, `sede_id` es obligatorio y la dirección y las coordenadas salen de la sede. En los otros tipos, dirección, distrito, receptor y coordenadas son obligatorios.
+
+`campana` es texto libre, opcional, de hasta 255 caracteres. No es un id. Si no se envía o se envía `""`, el destino queda con campaña vacía. GET de destinos, las paradas de una ruta, la vista previa de optimizar y el seguimiento la devuelven en cada parada.
 
 ### POST `/api/destinos/`
 
@@ -454,6 +456,7 @@ En un traslado, `sede_id` es obligatorio y la dirección y las coordenadas salen
   "cliente_id": 1,
   "fecha": "2026-10-07",
   "codigo_externo": "G-001",
+  "campana": "Campaña Norte",
   "tipo_servicio": "ENTREGA",
   "sede_id": null,
   "documento_receptor": "12345678",
@@ -477,6 +480,7 @@ En un traslado, `sede_id` es obligatorio y la dirección y las coordenadas salen
   "cliente_id": 1,
   "fecha": "2026-10-07",
   "codigo_externo": "G-001",
+  "campana": "Campaña Norte",
   "tipo_servicio": "ENTREGA",
   "sede_id": null,
   "documento_receptor": "12345678",
@@ -557,7 +561,9 @@ El resto de campos del destino viaja igual.
 
 Descarga `plantilla_destinos.xlsx`. Columnas:
 
-`codigo_externo`, `fecha`, `tipo_servicio`, `motivo_servicio`, `documento_receptor`, `nombre_receptor`, `apellido_receptor`, `telefono_receptor`, `direccion`, `distrito`, `referencia`, `latitud`, `longitud`, `observaciones`, `codigo_sede`.
+`codigo_externo`, `fecha`, `tipo_servicio`, `motivo_servicio`, `campana`, `documento_receptor`, `nombre_receptor`, `apellido_receptor`, `telefono_receptor`, `direccion`, `distrito`, `referencia`, `latitud`, `longitud`, `observaciones`, `codigo_sede`.
+
+`campana` es opcional, texto libre de hasta 255 caracteres. Si la celda viene vacía, el destino queda sin campaña. No es un id ni una relación.
 
 En `TRASLADO`, `codigo_sede` es obligatorio y las coordenadas salen de la sede. En los demás tipos, latitud y longitud son obligatorias. Una fila sin coordenadas se rechaza y no se crea.
 
@@ -659,6 +665,7 @@ Hasta 4 auxiliares.
       "orden": 1,
       "destino_id": 10,
       "codigo_externo": "G-001",
+      "campana": "Campaña Norte",
       "tipo_servicio": "ENTREGA",
       "estado": "NO_INICIADO",
       "direccion": "Calle Destino 10",
@@ -728,6 +735,7 @@ No guarda nada. Sirve para previsualizar el orden.
       "orden": 1,
       "destino_id": 10,
       "codigo_externo": "G-001",
+      "campana": "Campaña Norte",
       "direccion": "Calle Destino 10",
       "distrito": "Miraflores",
       "latitud": -12.1,
@@ -846,6 +854,7 @@ Orden de paradas y, si corresponde, el camión.
       "orden": 1,
       "destino_id": 10,
       "codigo_externo": "G-001",
+      "campana": "Campaña Norte",
       "estado": "EN_PROCESO",
       "direccion": "Calle Destino 10",
       "distrito": "Miraflores",

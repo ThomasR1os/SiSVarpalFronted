@@ -19,7 +19,7 @@ const TIPOS_FOTO = ['image/jpeg', 'image/png', 'image/webp'];
           {{ avisoEstado() }}
           Aquí puedes cambiar el estado y las fotos si la revisión del administrador no coincide con ese cierre.
         </div>
-        <p><strong>{{ parada().codigo_externo }}</strong> · {{ parada().direccion }}</p>
+        <p><strong>{{ parada().codigo_externo }}</strong> · {{ parada().direccion }}@if (parada().campana?.trim()) { · {{ parada().campana }} }</p>
 
         <label class="flex flex-col gap-1.5">
           <span class="text-sm font-semibold">Estado</span>

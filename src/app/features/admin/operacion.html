@@ -67,7 +67,7 @@
         <div class="prog-carga-lado">
           <div class="prog-carga-texto">
             <h2>1. Cargar destinatarios</h2>
-            <p>Usa la plantilla si el archivo aún no tiene el formato de Varpal.</p>
+            <p>Usa la plantilla si el archivo aún no tiene el formato de Varpal. La columna campana va después de motivo_servicio y es opcional.</p>
           </div>
           <div class="prog-carga-acciones">
             <button type="button" class="prog-link" (click)="descargarPlantilla()">Descargar plantilla</button>
@@ -127,7 +127,7 @@
           <div class="prog-tabla-tools">
             <label class="prog-buscar">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path stroke-linecap="round" d="m16 16 4 4" /></svg>
-              <input type="search" placeholder="Buscar por documento, destinatario o dirección..." [value]="busqueda()" (input)="buscarDestinatarios($event)" />
+              <input type="search" placeholder="Buscar por documento, destinatario, dirección o campaña..." [value]="busqueda()" (input)="buscarDestinatarios($event)" />
             </label>
             <button type="button" class="prog-btn prog-btn-linea prog-btn-sm" (click)="filtrosAbiertos.set(!filtrosAbiertos())">Filtros</button>
             <button type="button" class="prog-btn prog-btn-linea prog-btn-sm" (click)="exportarDestinos()">Exportar</button>
@@ -135,6 +135,9 @@
           </div>
           @if (filtrosAbiertos()) {
             <div class="prog-popover">
+              <label class="prog-campo">Campaña
+                <input type="search" maxlength="255" placeholder="Filtrar por campaña" [value]="filtroCampana()" (input)="cambiarCampana($event)" />
+              </label>
               <label class="prog-campo">Estado
                 <select [value]="estadoDestino()" (change)="cambiarEstadoDestino($event)">
                   <option value="">Todos</option>
@@ -414,6 +417,7 @@
       @if (error()) { <div class="alert alert-error">{{ error() }}</div> }
       <div class="form-grid">
         <label class="control">Código<input formControlName="codigo_externo" /></label>
+        <label class="control">Campaña<input formControlName="campana" maxlength="255" /></label>
         <label class="control">Fecha<input type="date" formControlName="fecha" /></label>
         <label class="control">Tipo de servicio
           <select formControlName="tipo_servicio" (change)="cambiarTipo($event)">

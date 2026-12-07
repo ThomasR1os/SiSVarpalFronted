@@ -3,7 +3,7 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
 import { mensajeError } from '../../core/api-error';
 import { Motivo, Pagina, Parada } from '../../core/models';
-import { TAMANO_CATALOGO } from '../../core/texto';
+import { TAMANO_CATALOGO, etiquetaTipo } from '../../core/texto';
 import { Icono } from '../conductor/icono';
 
 const MAX_FOTOS = 10;
@@ -30,7 +30,15 @@ function esFoto(archivo: File): boolean {
           </p>
           <p class="flex items-start gap-2.5 text-sm text-base-content/70">
             <app-icono nombre="pin" class="size-5 text-primary" />
-            <span class="min-w-0">{{ parada().direccion }}<br />{{ parada().distrito }}</span>
+            <span class="min-w-0">{{ parada().direccion }}<br />{{ parada().distrito }}@if (parada().campana?.trim()) { <br />Campaña: {{ parada().campana }} }</span>
+          </p>
+          <p class="flex items-start gap-2.5 text-sm text-base-content/70">
+            <app-icono nombre="caja" class="size-5 text-primary" />
+            <span class="min-w-0">
+              Tipo de servicio: {{ etiquetaTipo(parada().tipo_servicio) }}
+              <br />Descripción del servicio: {{ parada().motivo_servicio?.trim() || '—' }}
+              <br />Observaciones: {{ parada().observaciones?.trim() || '—' }}
+            </span>
           </p>
         </div>
         <a class="btn ml-auto gap-2 rounded-xl border-0 bg-azul/10 text-azul hover:bg-azul/20" [href]="enlaceMapa()" target="_blank" rel="noopener">
@@ -137,6 +145,7 @@ export class CerrarParada {
   private readonly api = inject(Api);
   private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
+  protected readonly etiquetaTipo = etiquetaTipo;
   protected readonly maxFotos = MAX_FOTOS;
   protected readonly maxComentario = MAX_COMENTARIO;
   protected readonly motivos = signal<Motivo[]>([]);

@@ -6,7 +6,7 @@ import { EMPTY, expand, reduce } from 'rxjs';
 import { Api, guardarBlob } from '../../core/api';
 import { mensajeError } from '../../core/api-error';
 import { CatalogoRuta, Catalogos } from '../../core/catalogos';
-import { columnasExcel, valoresExcel } from '../../core/columnas-destino';
+import { columnasExcel, plantillaDestinos, valoresExcel } from '../../core/columnas-destino';
 import { Cliente, Destino, ImportacionDestinos, Optimizacion, Pagina, Punto, Ruta, TipoServicio } from '../../core/models';
 import {
   TAMANO_CATALOGO,
@@ -41,6 +41,7 @@ export class Operacion {
   protected readonly ambito = signal<'local' | 'provincia'>('local');
   protected readonly tipoServicio = signal('');
   protected readonly busqueda = signal('');
+  protected readonly filtroCampana = signal('');
   protected readonly estadoDestino = signal('');
   protected readonly sinRuta = signal(false);
   protected readonly filtrosAbiertos = signal(false);
@@ -79,12 +80,14 @@ export class Operacion {
   protected readonly aviso = signal('');
   protected readonly enviando = signal(false);
   private archivo: File | null = null;
+  private esperaCampana = 0;
   private solicitud = 0;
   private rutasTicket = 0;
   private destinosTicket = 0;
 
   protected readonly destinoForm = this.fb.nonNullable.group({
     codigo_externo: ['', Validators.required],
+    campana: ['', Validators.maxLength(255)],
     fecha: [hoy(), Validators.required],
     tipo_servicio: ['ENTREGA' as TipoServicio, Validators.required],
     sede_id: [''],
@@ -128,10 +131,12 @@ export class Operacion {
   protected readonly sedesPorId = computed(() => new Map(this.sedes().map((sede) => [sede.id, sede.codigo])));
   protected readonly destinosVisibles = computed(() => {
     const texto = this.busqueda().trim().toLowerCase();
+    const campana = this.filtroCampana().trim().toLowerCase();
     const tipo = this.tipoServicio();
     const sedes = this.sedesPorId();
     return this.destinos().filter((destino) => {
       if (tipo && destino.tipo_servicio !== tipo) return false;
+      if (campana && !(destino.campana ?? '').toLowerCase().includes(campana)) return false;
       if (!texto) return true;
       const blob = Object.values(valoresExcel(destino, sedes.get(destino.sede_id ?? 0) ?? '')).join(' ').toLowerCase();
       return blob.includes(texto);
@@ -241,11 +246,19 @@ export class Operacion {
 
   buscarDestinatarios(event: Event): void {
     this.busqueda.set((event.target as HTMLInputElement).value);
+    this.programarDestinos();
+  }
+
+  cambiarCampana(event: Event): void {
+    this.filtroCampana.set((event.target as HTMLInputElement).value);
+    this.programarDestinos();
   }
 
   verTodos(): void {
+    window.clearTimeout(this.esperaCampana);
     this.fecha.set(hoy());
     this.busqueda.set('');
+    this.filtroCampana.set('');
     this.tipoServicio.set('');
     this.estadoDestino.set('');
     this.sinRuta.set(false);
@@ -296,7 +309,7 @@ export class Operacion {
     this.rutaAccion.set(null);
     this.tipo.set('ENTREGA');
     this.destinoForm.reset({
-      codigo_externo: '', fecha: this.fecha(), tipo_servicio: 'ENTREGA', sede_id: '',
+      codigo_externo: '', campana: '', fecha: this.fecha(), tipo_servicio: 'ENTREGA', sede_id: '',
       documento_receptor: '', nombre_receptor: '', apellido_receptor: '', telefono_receptor: '',
       direccion: '', distrito: '', referencia: '', latitud: '', longitud: '', motivo_servicio: '', observaciones: '',
     });
@@ -319,6 +332,7 @@ export class Operacion {
     this.tipo.set(destino.tipo_servicio);
     this.destinoForm.patchValue({
       codigo_externo: destino.codigo_externo,
+      campana: destino.campana ?? '',
       fecha: destino.fecha.slice(0, 10),
       tipo_servicio: destino.tipo_servicio,
       sede_id: destino.sede_id ? String(destino.sede_id) : '',
@@ -369,6 +383,7 @@ export class Operacion {
       cliente_id: clienteId,
       fecha: raw.fecha,
       codigo_externo: raw.codigo_externo,
+      campana: raw.campana.trim().slice(0, 255),
       tipo_servicio: raw.tipo_servicio,
       sede_id: traslado ? sede?.id ?? null : null,
       documento_receptor: raw.documento_receptor,
@@ -577,10 +592,7 @@ export class Operacion {
   }
 
   descargarPlantilla(): void {
-    this.api.descargar('/api/destinos/plantilla/').subscribe({
-      next: (blob) => guardarBlob(blob, 'plantilla_destinos.xlsx'),
-      error: (err: unknown) => this.error.set(mensajeError(err)),
-    });
+    guardarBlob(plantillaDestinos(), 'plantilla_destinos.xlsx');
   }
 
   asignarDestinos(): void {
@@ -690,8 +702,8 @@ export class Operacion {
   etiquetaDestino(id: number): string {
     const destino = this.destinosArmado().find((item) => item.id === id) ?? this.destinos().find((item) => item.id === id);
     const previa = this.preview()?.paradas.find((item) => item.destino_id === id);
-    if (destino) return `${destino.codigo_externo} · ${destino.direccion}`;
-    if (previa) return `${previa.codigo_externo} · ${previa.direccion}`;
+    if (destino) return etiquetaConCampana(destino.codigo_externo, destino.direccion, destino.campana);
+    if (previa) return etiquetaConCampana(previa.codigo_externo, previa.direccion, previa.campana);
     return `Destino ${id}`;
   }
 
@@ -777,6 +789,11 @@ export class Operacion {
     return `${persona.nombre.trim()[0] ?? ''}${persona.apellido.trim()[0] ?? ''}`.toUpperCase();
   }
 
+  private programarDestinos(): void {
+    window.clearTimeout(this.esperaCampana);
+    this.esperaCampana = window.setTimeout(() => this.cargarDestinos(), 350);
+  }
+
   private cargarDestinos(): void {
     const clienteId = this.clienteId();
     if (!clienteId) return;
@@ -786,6 +803,8 @@ export class Operacion {
       fecha: this.fecha(),
       estado: this.estadoDestino() || undefined,
       sin_ruta: this.sinRuta() ? true : undefined,
+      campana: this.filtroCampana().trim() || undefined,
+      search: this.busqueda().trim() || undefined,
       page_size: 100,
     };
     const pedir = (page: number) => this.api.get<Pagina<Destino>>('/api/destinos/', { ...consulta, page });
@@ -961,6 +980,12 @@ export class Operacion {
       optimizar: this.modoAsignacion() === 'optimizacion',
     };
   }
+}
+
+function etiquetaConCampana(codigo: string, direccion: string, campana: string | null | undefined): string {
+  const base = `${codigo} · ${direccion}`;
+  const texto = campana?.trim();
+  return texto ? `${base} · ${texto}` : base;
 }
 
 function paginaSiguiente(next: string | null): number | null {

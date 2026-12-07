@@ -158,6 +158,7 @@ export class MapaSeguimiento {
           documento: '',
           codigo: parada.codigo_externo.trim(),
           tipo: parada.tipo_servicio,
+          campana: (parada.campana ?? '').trim(),
         });
       }
       const fichas = fusionarFichas(seguimiento ? [seguimiento] : [], deRutas, this.documentos());
@@ -202,6 +203,7 @@ function paradasDeRuta(ruta: Ruta | null): ParadaSeguimiento[] {
     orden: parada.orden,
     destino_id: parada.destino_id,
     codigo_externo: parada.codigo_externo,
+    campana: parada.campana ?? '',
     estado: parada.estado,
     direccion: parada.direccion,
     distrito: parada.distrito,

@@ -156,7 +156,7 @@ import { CorregirCierre } from './corregir-cierre';
               <select [value]="nuevoDestino()" (change)="nuevoDestino.set(valor($event))">
                 <option value="">Elige un destino sin ruta</option>
                 @for (destino of disponibles(); track destino.id) {
-                  <option [value]="destino.id">{{ destino.codigo_externo }} · {{ destino.direccion }}</option>
+                  <option [value]="destino.id">{{ destino.codigo_externo }} · {{ destino.direccion }}{{ destino.campana?.trim() ? ' · ' + destino.campana : '' }}</option>
                 }
               </select>
             </label>
@@ -197,6 +197,9 @@ import { CorregirCierre } from './corregir-cierre';
                 }
               </div>
               <span>{{ parada.direccion }}, {{ parada.distrito }}</span>
+              @if (parada.campana?.trim()) {
+                <span class="ayuda">Campaña: {{ parada.campana }}</span>
+              }
               <span class="ayuda">{{ parada.nombre_receptor }} {{ parada.apellido_receptor }}</span>
               @if (parada.estado === 'EN_PROCESO' && (modo() === 'admin' || modo() === 'conductor')) {
                 <app-cerrar-parada class="mt-2 w-full border-t border-base-300 pt-3" [parada]="parada" (cerrado)="recargar()" (georeferenciada)="alGeoreferenciar()" />
@@ -427,7 +430,7 @@ export class RutaDetalle {
   constructor() {
     effect(() => {
       const ruta = this.ruta();
-      const firma = `${ruta.id}:${ruta.estado}:${ruta.auxiliares.map((a) => a.id).join(',')}:${ruta.paradas.map((p) => `${p.destino_id}:${p.orden}:${p.estado}:${p.latitud}:${p.longitud}:${p.direccion}:${p.distrito}`).join('|')}:${ruta.geometria_empresa?.coordinates?.length ?? 0}`;
+      const firma = `${ruta.id}:${ruta.estado}:${ruta.auxiliares.map((a) => a.id).join(',')}:${ruta.paradas.map((p) => `${p.destino_id}:${p.orden}:${p.estado}:${p.latitud}:${p.longitud}:${p.direccion}:${p.distrito}:${p.campana}`).join('|')}:${ruta.geometria_empresa?.coordinates?.length ?? 0}`;
       if (firma !== this.firma) {
         this.firma = firma;
         this.paradasLocal.set([...ruta.paradas].sort((a, b) => a.orden - b.orden));
@@ -667,7 +670,7 @@ export class RutaDetalle {
   etiquetaDestinoNuevo(): string {
     const id = Number(this.nuevoDestino());
     const destino = this.disponibles().find((item) => item.id === id);
-    return destino ? `${destino.codigo_externo} · ${destino.direccion}` : 'el destino elegido';
+    return destino ? `${destino.codigo_externo} · ${destino.direccion}${destino.campana?.trim() ? ` · ${destino.campana.trim()}` : ''}` : 'el destino elegido';
   }
 
   confirmar(): void {
@@ -728,7 +731,7 @@ export class RutaDetalle {
 
   etiquetaParada(destinoId: number | null): string {
     const parada = this.paradasLocal().find((item) => item.destino_id === destinoId);
-    return parada ? `${parada.codigo_externo} · ${parada.direccion}` : 'este destino';
+    return parada ? `${parada.codigo_externo} · ${parada.direccion}${parada.campana?.trim() ? ` · ${parada.campana.trim()}` : ''}` : 'este destino';
   }
 
   pedirEliminar(): void {

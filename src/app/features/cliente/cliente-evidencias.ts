@@ -129,7 +129,7 @@ type Corte = '' | 'EN_PROCESO' | 'EXITOSO' | 'NO_INICIADO';
                 <tr class="cursor-pointer" [class.bg-primary/5]="destinoId() === destino.id" (click)="elegirDestino(destino.id)">
                   <td data-label="Destinatario">
                     <strong class="block">{{ nombre(destino) }}</strong>
-                    <span class="text-xs text-base-content/60">{{ destino.codigo_externo }}</span>
+                    <span class="text-xs text-base-content/60">{{ destino.codigo_externo }}{{ destino.campana?.trim() ? ' · ' + destino.campana : '' }}</span>
                   </td>
                   <td data-label="Dirección">{{ destino.direccion }}, {{ destino.distrito }}</td>
                   <td data-label="Estado"><app-badge [estado]="destino.estado" /></td>
@@ -151,6 +151,7 @@ type Corte = '' | 'EN_PROCESO' | 'EXITOSO' | 'NO_INICIADO';
           <p class="font-semibold">{{ nombre(destino) }}</p>
           <p class="text-sm text-base-content/70">{{ destino.codigo_externo }} · {{ etiquetaTipo(destino.tipo_servicio) }}</p>
           <dl class="mt-3 grid gap-2 text-sm">
+            <div><dt class="text-base-content/60">Campaña</dt><dd>{{ destino.campana?.trim() || '—' }}</dd></div>
             <div><dt class="text-base-content/60">Documento</dt><dd>{{ destino.documento_receptor || '—' }}</dd></div>
             <div><dt class="text-base-content/60">Teléfono</dt><dd>{{ destino.telefono_receptor || '—' }}</dd></div>
             <div><dt class="text-base-content/60">Dirección</dt><dd>{{ destino.direccion }}, {{ destino.distrito }}</dd></div>
@@ -230,7 +231,7 @@ export class ClienteEvidencias {
       if (tipo && destino.tipo_servicio !== tipo) return false;
       if (codigo && !destino.codigo_externo.toLowerCase().includes(codigo)) return false;
       if (buscar) {
-        const texto = `${destino.nombre_receptor} ${destino.apellido_receptor} ${destino.direccion} ${destino.documento_receptor}`.toLowerCase();
+        const texto = `${destino.nombre_receptor} ${destino.apellido_receptor} ${destino.direccion} ${destino.documento_receptor} ${destino.campana ?? ''}`.toLowerCase();
         if (!texto.includes(buscar)) return false;
       }
       return true;

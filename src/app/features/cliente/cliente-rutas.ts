@@ -132,6 +132,7 @@ const POR_PAGINA = 10;
                   <tr>
                     <th>Hora</th>
                     <th>Código</th>
+                    <th>Campaña</th>
                     <th>Destinatario</th>
                     <th>Dirección</th>
                     <th>Motivo</th>
@@ -143,13 +144,14 @@ const POR_PAGINA = 10;
                     <tr>
                       <td data-label="Hora">{{ horaCorta(parada.hora_estimada) }}</td>
                       <td data-label="Código">{{ parada.codigo_externo }}</td>
+                      <td data-label="Campaña">{{ parada.campana?.trim() || '—' }}</td>
                       <td data-label="Destinatario">{{ nombreParada(parada) }}</td>
                       <td data-label="Dirección">{{ parada.direccion }}, {{ parada.distrito }}</td>
                       <td class="max-w-xs whitespace-normal" data-label="Motivo">{{ motivoDe(parada.destino_id) }}</td>
                       <td data-label="Estado"><app-badge [estado]="parada.estado" /></td>
                     </tr>
                   } @empty {
-                    <tr class="fila-vacia"><td colspan="6">No hay paradas con este filtro.</td></tr>
+                    <tr class="fila-vacia"><td colspan="7">No hay paradas con este filtro.</td></tr>
                   }
                 </tbody>
               </table>
@@ -220,7 +222,7 @@ const POR_PAGINA = 10;
                   <tr>
                     <td data-label="Destinatario">
                       <strong class="block">{{ nombreDestino(destino) }}</strong>
-                      <span class="text-xs text-base-content/60">{{ destino.codigo_externo }}</span>
+                      <span class="text-xs text-base-content/60">{{ destino.codigo_externo }}{{ destino.campana?.trim() ? ' · ' + destino.campana : '' }}</span>
                     </td>
                     <td data-label="Distrito">{{ destino.distrito || 'Sin distrito' }}</td>
                     <td data-label="Tipo">{{ etiquetaTipo(destino.tipo_servicio) }}</td>
@@ -307,7 +309,7 @@ export class ClienteRutas {
       if (!codigo) return true;
       if (codigoRuta(ruta).toLowerCase().includes(codigo) || String(ruta.id).includes(codigo)) return true;
       return ruta.paradas.some((parada) =>
-        `${parada.codigo_externo} ${parada.nombre_receptor} ${parada.apellido_receptor}`.toLowerCase().includes(codigo),
+        `${parada.codigo_externo} ${parada.campana ?? ''} ${parada.nombre_receptor} ${parada.apellido_receptor}`.toLowerCase().includes(codigo),
       );
     });
   });
@@ -319,7 +321,7 @@ export class ClienteRutas {
     const buscaRuta = !codigo || codigoRuta(ruta).toLowerCase().includes(codigo) || String(ruta.id) === codigo;
     return ruta.paradas.filter((parada) => {
       if (buscaRuta) return true;
-      return `${parada.codigo_externo} ${parada.nombre_receptor} ${parada.apellido_receptor}`.toLowerCase().includes(codigo);
+      return `${parada.codigo_externo} ${parada.campana ?? ''} ${parada.nombre_receptor} ${parada.apellido_receptor}`.toLowerCase().includes(codigo);
     });
   });
   protected readonly paradasPagina = computed(() => {
@@ -359,6 +361,7 @@ export class ClienteRutas {
         direccion: destino.direccion,
         estado: destino.estado,
         codigo_externo: destino.codigo_externo,
+        campana: destino.campana,
       })),
     }),
   );
@@ -474,10 +477,11 @@ export class ClienteRutas {
   exportarLocal(): void {
     const ruta = this.rutaActual();
     if (!ruta) return;
-    const encabezado = ['Hora', 'Código', 'Destinatario', 'Dirección', 'Distrito', 'Motivo', 'Estado'];
+    const encabezado = ['Hora', 'Código', 'Campaña', 'Destinatario', 'Dirección', 'Distrito', 'Motivo', 'Estado'];
     const filas = this.paradasLocal().map((parada) => [
       horaCorta(parada.hora_estimada),
       parada.codigo_externo,
+      parada.campana?.trim() || '—',
       this.nombreParada(parada),
       parada.direccion,
       parada.distrito,
@@ -488,9 +492,10 @@ export class ClienteRutas {
   }
 
   exportarProvincia(): void {
-    const encabezado = ['Código', 'Destinatario', 'Distrito', 'Tipo', 'Motivo', 'Estado', 'Dirección'];
+    const encabezado = ['Código', 'Campaña', 'Destinatario', 'Distrito', 'Tipo', 'Motivo', 'Estado', 'Dirección'];
     const filas = this.destinosProvincia().map((destino) => [
       destino.codigo_externo,
+      destino.campana?.trim() || '—',
       this.nombreDestino(destino),
       destino.distrito,
       etiquetaTipo(destino.tipo_servicio),

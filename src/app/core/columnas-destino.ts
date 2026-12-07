@@ -1,3 +1,4 @@
+import { blobExcel } from './excel';
 import { Destino } from './models';
 import { CAMPOS_DESTINO, etiquetaTipo, fechaCorta } from './texto';
 
@@ -7,6 +8,38 @@ export interface ColumnaDestino {
 }
 
 const CAMPOS = new Set(CAMPOS_DESTINO.map((campo) => campo.campo));
+
+const EJEMPLOS_PLANTILLA: Record<string, string>[] = [
+  {
+    codigo_externo: 'G-001',
+    campana: 'Campaña Norte',
+    fecha: '2026-11-22',
+    tipo_servicio: 'ENTREGA',
+    motivo_servicio: 'Pedido del cliente',
+    documento_receptor: '12345678',
+    nombre_receptor: 'Ana',
+    apellido_receptor: 'Diaz',
+    telefono_receptor: '999999995',
+    direccion: 'Av. Ejemplo',
+    distrito: 'Miraflores',
+    referencia: 'Frente al parque',
+    latitud: '-12.1211',
+    longitud: '-77.0297',
+  },
+  {
+    codigo_externo: 'T-001',
+    fecha: '2026-11-22',
+    tipo_servicio: 'TRASLADO',
+    motivo_servicio: 'Traslado entre sedes',
+    codigo_sede: 'SEDE-01',
+  },
+];
+
+export function plantillaDestinos(): Blob {
+  const encabezado = CAMPOS_DESTINO.map((campo) => campo.campo);
+  const filas = EJEMPLOS_PLANTILLA.map((ejemplo) => encabezado.map((campo) => ejemplo[campo] ?? ''));
+  return blobExcel('Destinos', [encabezado, ...filas]);
+}
 
 export function columnasExcel(filas: readonly Record<string, string>[]): ColumnaDestino[] {
   const extras: string[] = [];
@@ -40,6 +73,8 @@ function textoCampo(destino: Destino, clave: string, codigoSede: string): string
   switch (clave) {
     case 'codigo_externo':
       return textoPlano(destino.codigo_externo);
+    case 'campana':
+      return textoPlano(destino.campana);
     case 'fecha':
       return fechaCorta(destino.fecha);
     case 'tipo_servicio':

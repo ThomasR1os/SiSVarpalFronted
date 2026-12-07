@@ -55,6 +55,7 @@ export function marcasRuta(opciones: {
     direccion: string;
     estado?: string;
     codigo_externo?: string;
+    campana?: string;
   }[];
   origen?: PuntoRuta | null;
   final?: PuntoRuta | null;
@@ -79,13 +80,16 @@ export function marcasRuta(opciones: {
   for (const parada of opciones.paradas) {
     const punto = marcaSiValida(parada);
     if (!punto) continue;
+    const campana = parada.campana?.trim() ?? '';
+    const titulo = `${parada.orden}. ${parada.codigo_externo ?? ''} ${parada.direccion}${campana ? ` · ${campana}` : ''}`.trim();
     marcas.push({
       id: `parada-${parada.destino_id}`,
       lat: punto.lat,
       lng: punto.lng,
       tipo: 'parada',
       texto: String(parada.orden),
-      titulo: `${parada.orden}. ${parada.codigo_externo ?? ''} ${parada.direccion}`.trim(),
+      titulo,
+      detalle: campana ? titulo : undefined,
       estado: parada.estado,
       color,
     });

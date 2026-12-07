@@ -13,7 +13,7 @@ import { CAMPOS_DESTINO, TAMANO_CATALOGO } from '../../../core/texto';
     <div class="panel-head">
       <div>
         <h2>Mapeo de Excel</h2>
-        <p>Se configura una sola vez por cliente. Las columnas que no mapees se guardan como dato extra. Si no hay plantilla, el archivo debe usar los nombres canónicos.</p>
+        <p>Se configura una sola vez por cliente. Las columnas que no mapees se guardan como dato extra. Si no hay plantilla, el archivo debe usar los nombres canónicos. Campaña es texto libre: mapea el encabezado del Excel al campo campana si el archivo lo trae.</p>
       </div>
     </div>
     <label class="control">Cliente

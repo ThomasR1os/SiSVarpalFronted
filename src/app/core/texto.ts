@@ -8,6 +8,7 @@ export const CAMPOS_DESTINO: { campo: string; etiqueta: string }[] = [
   { campo: 'fecha', etiqueta: 'Fecha' },
   { campo: 'tipo_servicio', etiqueta: 'Tipo de servicio' },
   { campo: 'motivo_servicio', etiqueta: 'Motivo del servicio' },
+  { campo: 'campana', etiqueta: 'Campaña' },
   { campo: 'documento_receptor', etiqueta: 'Documento del receptor' },
   { campo: 'nombre_receptor', etiqueta: 'Nombres del receptor' },
   { campo: 'apellido_receptor', etiqueta: 'Apellidos del receptor' },

@@ -101,6 +101,7 @@ export interface Destino {
   cliente_id: number;
   fecha: string;
   codigo_externo: string;
+  campana: string;
   tipo_servicio: TipoServicio;
   sede_id: number | null;
   documento_receptor: string;
@@ -167,6 +168,7 @@ export interface Parada {
   orden: number;
   destino_id: number;
   codigo_externo: string;
+  campana: string;
   tipo_servicio: TipoServicio;
   estado: EstadoDestino;
   direccion: string;
@@ -176,6 +178,8 @@ export interface Parada {
   nombre_receptor: string;
   apellido_receptor: string;
   telefono_receptor?: string;
+  motivo_servicio?: string;
+  observaciones?: string;
   hora_estimada: string | null;
   hora_llegada: string | null;
   hora_salida: string | null;
@@ -219,6 +223,7 @@ export interface ParadaOptimizada {
   orden: number;
   destino_id: number;
   codigo_externo: string;
+  campana: string;
   direccion: string;
   distrito: string;
   latitud: string;
@@ -245,6 +250,7 @@ export interface ParadaSeguimiento {
   orden: number;
   destino_id: number;
   codigo_externo: string;
+  campana: string;
   estado: EstadoDestino;
   direccion: string;
   distrito: string;

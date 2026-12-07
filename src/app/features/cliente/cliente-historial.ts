@@ -93,6 +93,9 @@ import { ZonaFiltro, etiquetaZona, listarRutasCliente } from './rutas-cliente';
               <div class="parada">
                 <span class="flex flex-wrap items-center gap-2"><strong>{{ parada.orden }}. {{ parada.codigo_externo }}</strong><app-badge [estado]="parada.estado" /></span>
                 <span>{{ parada.direccion }}, {{ parada.distrito }}</span>
+                @if (parada.campana?.trim()) {
+                  <span class="text-sm opacity-70">Campaña: {{ parada.campana }}</span>
+                }
                 <span class="text-sm opacity-70">{{ parada.nombre_receptor }}</span>
               </div>
             }

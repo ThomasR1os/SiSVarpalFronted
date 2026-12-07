@@ -166,6 +166,7 @@ const COLORES = ['#1769e0', '#c2410c', '#0f766e', '#7c3aed', '#b45309', '#be123c
                   <tr>
                     <th>Hora</th>
                     <th>Código</th>
+                    <th>Campaña</th>
                     <th>Destinatario</th>
                     <th>Dirección</th>
                     <th>Motivo</th>
@@ -177,13 +178,14 @@ const COLORES = ['#1769e0', '#c2410c', '#0f766e', '#7c3aed', '#b45309', '#be123c
                     <tr>
                       <td data-label="Hora">{{ horaCorta(fila.parada.hora_estimada) }}</td>
                       <td data-label="Código">{{ fila.parada.codigo_externo }}</td>
+                      <td data-label="Campaña">{{ fila.parada.campana?.trim() || '—' }}</td>
                       <td data-label="Destinatario">{{ nombreParada(fila.parada) }}</td>
                       <td data-label="Dirección">{{ fila.parada.direccion }}, {{ fila.parada.distrito }}</td>
                       <td class="max-w-xs whitespace-normal" data-label="Motivo">{{ motivoDe(fila.parada.destino_id) }}</td>
                       <td data-label="Estado"><app-badge [estado]="fila.parada.estado" /></td>
                     </tr>
                   } @empty {
-                    <tr class="fila-vacia"><td colspan="6">Esta ruta no tiene paradas con el filtro actual.</td></tr>
+                    <tr class="fila-vacia"><td colspan="7">Esta ruta no tiene paradas con el filtro actual.</td></tr>
                   }
                 </tbody>
               </table>
@@ -265,7 +267,7 @@ export class RutasProgramadas {
         if (codigoRuta(ruta).toLowerCase().includes(codigo) || String(ruta.id).includes(codigo)) return true;
         if (ruta.cliente_nombre.toLowerCase().includes(codigo)) return true;
         return ruta.paradas.some((parada) =>
-          `${parada.codigo_externo} ${parada.nombre_receptor} ${parada.apellido_receptor}`.toLowerCase().includes(codigo),
+          `${parada.codigo_externo} ${parada.campana ?? ''} ${parada.nombre_receptor} ${parada.apellido_receptor}`.toLowerCase().includes(codigo),
         );
       })
       .sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id - a.id);
@@ -285,7 +287,7 @@ export class RutasProgramadas {
     const buscaRuta = !codigo || codigoRuta(ruta).toLowerCase().includes(codigo) || String(ruta.id) === codigo || ruta.cliente_nombre.toLowerCase().includes(codigo);
     for (const parada of ruta.paradas) {
       if (distrito && (parada.distrito.trim() || 'Sin distrito') !== distrito) continue;
-      if (!buscaRuta && !`${parada.codigo_externo} ${parada.nombre_receptor} ${parada.apellido_receptor}`.toLowerCase().includes(codigo)) continue;
+      if (!buscaRuta && !`${parada.codigo_externo} ${parada.campana ?? ''} ${parada.nombre_receptor} ${parada.apellido_receptor}`.toLowerCase().includes(codigo)) continue;
       filas.push({ ruta, parada });
     }
     return filas;
@@ -439,10 +441,11 @@ export class RutasProgramadas {
   exportar(): void {
     const filas = this.paradasFiltradas();
     if (!filas.length) return;
-    const encabezado = ['Hora', 'Código', 'Destinatario', 'Dirección', 'Distrito', 'Motivo', 'Estado'];
+    const encabezado = ['Hora', 'Código', 'Campaña', 'Destinatario', 'Dirección', 'Distrito', 'Motivo', 'Estado'];
     const datos = filas.map((fila) => [
       horaCorta(fila.parada.hora_estimada),
       fila.parada.codigo_externo,
+      fila.parada.campana?.trim() || '—',
       this.nombreParada(fila.parada),
       fila.parada.direccion,
       fila.parada.distrito,

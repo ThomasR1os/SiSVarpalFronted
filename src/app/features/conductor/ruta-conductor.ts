@@ -140,6 +140,10 @@ function numeroContacto(telefono: string): string {
                   <strong class="block font-display text-lg leading-tight">{{ titulo(parada) }}</strong>
                   <p class="mt-1 text-sm text-base-content/70">{{ parada.direccion }}</p>
                   <p class="text-xs text-base-content/55">Distrito: {{ parada.distrito || '—' }}</p>
+                  @if (parada.campana?.trim()) {
+                    <p class="text-xs text-base-content/55">Campaña: {{ parada.campana }}</p>
+                  }
+                  <ng-container *ngTemplateOutlet="datosServicio; context: { $implicit: parada, compacto: false }" />
                 </div>
               </div>
               <div class="grid grid-cols-2 gap-3 border-t border-base-300/70 pt-3 text-sm">
@@ -160,7 +164,7 @@ function numeroContacto(telefono: string): string {
                 @if (parada.estado === 'PENDIENTE') {
                   <p class="text-sm text-base-content/70">Esta parada está pendiente. Sube las evidencias para cerrarla.</p>
                 }
-                <app-cerrar-parada [parada]="parada" (cerrado)="paradaCerrada()" (georeferenciada)="alGeoreferenciar()" />
+                <app-cerrar-parada [parada]="paradaConExtra(parada)" (cerrado)="paradaCerrada()" (georeferenciada)="alGeoreferenciar()" />
               </section>
             } @else if (atendida(parada)) {
               <section class="cd-card">
@@ -327,6 +331,10 @@ function numeroContacto(telefono: string): string {
                           <strong class="block truncate leading-tight">{{ titulo(parada) }}</strong>
                           <span class="block truncate text-sm text-base-content/70">{{ parada.direccion }}</span>
                           <span class="block truncate text-xs text-base-content/55">Distrito: {{ parada.distrito || '—' }}</span>
+                          @if (parada.campana?.trim()) {
+                            <span class="block truncate text-xs text-base-content/55">Campaña: {{ parada.campana }}</span>
+                          }
+                          <ng-container *ngTemplateOutlet="datosServicio; context: { $implicit: parada, compacto: true }" />
                         </span>
                         <span class="flex shrink-0 flex-col items-end gap-1">
                           <ng-container *ngTemplateOutlet="chip; context: { $implicit: parada }" />
@@ -368,8 +376,9 @@ function numeroContacto(telefono: string): string {
                       <strong class="block font-display text-lg leading-tight">{{ titulo(parada) }}</strong>
                       <span class="mt-1 flex items-start gap-1.5 text-sm text-base-content/70">
                         <app-icono nombre="pin" class="mt-0.5 size-4" />
-                        <span class="min-w-0">{{ parada.direccion }}{{ parada.distrito ? ', ' + parada.distrito : '' }}</span>
+                        <span class="min-w-0">{{ parada.direccion }}{{ parada.distrito ? ', ' + parada.distrito : '' }}{{ parada.campana?.trim() ? ' · ' + parada.campana : '' }}</span>
                       </span>
+                      <ng-container *ngTemplateOutlet="datosServicio; context: { $implicit: parada, compacto: false }" />
                     </span>
                     <app-icono nombre="derecha" class="mt-2 size-5 text-base-content/40" />
                   </button>
@@ -396,6 +405,16 @@ function numeroContacto(telefono: string): string {
           }
         }
       </div>
+
+      <ng-template #datosServicio let-parada let-compacto="compacto">
+        <span class="block text-xs text-base-content/55" [class.truncate]="compacto">Tipo de servicio: {{ etiquetaTipo(parada.tipo_servicio) }}</span>
+        @if (!compacto || descripcionServicio(parada)) {
+          <span class="block text-xs text-base-content/55" [class.truncate]="compacto" [class.whitespace-pre-wrap]="!compacto">Descripción del servicio: {{ descripcionServicio(parada) || '—' }}</span>
+        }
+        @if (!compacto || observacionesDestino(parada)) {
+          <span class="block text-xs text-base-content/55" [class.truncate]="compacto" [class.whitespace-pre-wrap]="!compacto">Observaciones: {{ observacionesDestino(parada) || '—' }}</span>
+        }
+      </ng-template>
 
       <ng-template #contacto let-parada let-conNavegar="conNavegar">
         <div class="flex flex-col gap-2">
@@ -543,6 +562,7 @@ export class RutaConductor {
   protected readonly centrado = signal(0);
   protected readonly ahora = signal(Date.now());
   protected readonly telefonos = signal<Record<number, string>>({});
+  protected readonly extras = signal<Record<number, { motivo: string; observaciones: string }>>({});
   protected readonly evidencias = signal<Record<number, Evidencia[]>>({});
   protected readonly error = signal('');
   protected readonly aviso = signal('');
@@ -665,9 +685,7 @@ export class RutaConductor {
       this.sincronizarDialogo(this.dialogoFinal()?.nativeElement, this.confirmarFinal());
     });
     effect(() => {
-      for (const parada of [this.foco(), this.seleccionada()]) {
-        if (parada && !parada.telefono_receptor?.trim()) this.cargarTelefono(parada.destino_id);
-      }
+      for (const parada of this.paradas()) this.cargarDestino(parada.destino_id);
     });
     const reloj = window.setInterval(() => this.ahora.set(Date.now()), 30000);
     inject(DestroyRef).onDestroy(() => window.clearInterval(reloj));
@@ -722,6 +740,22 @@ export class RutaConductor {
     const enParada = parada.telefono_receptor?.trim();
     if (enParada) return enParada;
     return (this.telefonos()[parada.destino_id] ?? '').trim();
+  }
+
+  descripcionServicio(parada: Parada): string {
+    return (parada.motivo_servicio ?? this.extras()[parada.destino_id]?.motivo ?? '').trim();
+  }
+
+  observacionesDestino(parada: Parada): string {
+    return (parada.observaciones ?? this.extras()[parada.destino_id]?.observaciones ?? '').trim();
+  }
+
+  paradaConExtra(parada: Parada): Parada {
+    return {
+      ...parada,
+      motivo_servicio: this.descripcionServicio(parada),
+      observaciones: this.observacionesDestino(parada),
+    };
   }
 
   enlaceLlamada(telefono: string): string {
@@ -958,12 +992,20 @@ export class RutaConductor {
     });
   }
 
-  private cargarTelefono(destinoId: number): void {
+  private cargarDestino(destinoId: number): void {
     if (this.pedidos.has(destinoId)) return;
     this.pedidos.add(destinoId);
     this.api.get<Destino>(`/api/destinos/${destinoId}/`).subscribe({
-      next: (destino) =>
-        this.telefonos.update((actual) => ({ ...actual, [destinoId]: (destino.telefono_receptor ?? '').trim() })),
+      next: (destino) => {
+        this.telefonos.update((actual) => ({ ...actual, [destinoId]: (destino.telefono_receptor ?? '').trim() }));
+        this.extras.update((actual) => ({
+          ...actual,
+          [destinoId]: {
+            motivo: (destino.motivo_servicio ?? '').trim(),
+            observaciones: (destino.observaciones ?? '').trim(),
+          },
+        }));
+      },
       error: () => this.pedidos.delete(destinoId),
     });
   }

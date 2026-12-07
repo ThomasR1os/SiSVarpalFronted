@@ -107,6 +107,9 @@
               </span>
               <span class="evi-item-nombre">{{ nombre(destino) }}</span>
               <span class="evi-item-dir">{{ destino.direccion }}{{ destino.distrito ? ', ' + destino.distrito : '' }}</span>
+              @if (destino.campana?.trim()) {
+                <span class="evi-item-meta">Campaña: {{ destino.campana }}</span>
+              }
               <span class="evi-item-meta">
                 <span>
                   {{ etiquetaTipo(destino.tipo_servicio) }}
@@ -142,6 +145,7 @@
         </div>
 
         <dl class="evi-datos">
+          <div><dt>Campaña</dt><dd>{{ destino.campana?.trim() || '—' }}</dd></div>
           <div><dt>Documento</dt><dd>{{ destino.documento_receptor || '—' }}</dd></div>
           <div><dt>Teléfono</dt><dd>{{ destino.telefono_receptor || '—' }}</dd></div>
           <div><dt>Referencia</dt><dd>{{ destino.referencia || '—' }}</dd></div>
